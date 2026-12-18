@@ -270,6 +270,24 @@ final class MarketController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        if ($request !== null) {
+            $rawQuery = $request->query->all();
+            $cleanQuery = array_filter(
+                $rawQuery,
+                static fn (mixed $value): bool => is_string($value) && trim($value) !== ''
+            );
+            if ($cleanQuery !== $rawQuery) {
+                $locale = $request->getLocale();
+                $canonicalSlug = $locale === 'pl' ? $hubInfo['canonicalSlugPl'] : $hubInfo['canonicalSlugEn'];
+
+                return $this->redirectToRoute(
+                    'market_hub',
+                    ['_locale' => $locale, 'category' => $canonicalSlug, ...$cleanQuery],
+                    Response::HTTP_MOVED_PERMANENTLY
+                );
+            }
+        }
+
         $categoryKey = $hubInfo['category'];
         $familyFilter = $hubInfo['familyFilter'];
         $hubKey = $hubInfo['key'];

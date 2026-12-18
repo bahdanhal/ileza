@@ -20,8 +20,10 @@ use App\Market\Domain\ProductRequestStore;
 use App\Tests\Market\MockPriceAlertMailer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Container;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
@@ -132,6 +134,54 @@ final class MarketHubControllerTest extends TestCase
 
         $response = $controller->hub('macbook');
         self::assertSame(200, $response->getStatusCode());
+    }
+
+    public function testHubRedirectsPermanentlyToStripEmptyQueryParameters(): void
+    {
+        $catalog = new ProductCatalog();
+        $observations = $this->createStub(PriceObservationRepository::class);
+        $productRequests = $this->createStub(ProductRequestStore::class);
+        $priceTips = $this->createStub(PriceTipRepository::class);
+        $priceAlerts = $this->createStub(PriceAlertRepository::class);
+        $mailer = new MockPriceAlertMailer();
+        $translator = $this->createStub(TranslatorInterface::class);
+
+        $router = $this->createMock(UrlGeneratorInterface::class);
+        $router->expects(self::once())
+            ->method('generate')
+            ->with('market_hub', [
+                '_locale' => 'en',
+                'category' => 'graphics-cards',
+                'view' => 'matrix',
+            ])
+            ->willReturn('/prices/graphics-cards?view=matrix');
+
+        $container = new Container();
+        $container->set('router', $router);
+
+        $controller = new MarketController(
+            $catalog,
+            new GetProductPriceHistory($catalog, $observations),
+            new RecordProductRequest($productRequests),
+            $this->createRateLimiterFactory(),
+            new SubmitCommunityPriceTip($catalog, $priceTips),
+            $this->createRateLimiterFactory(),
+            new SubscribePriceAlert($catalog, $priceAlerts, $mailer),
+            new VerifyPriceAlert($priceAlerts),
+            new UnsubscribePriceAlert($priceAlerts),
+            $this->createRateLimiterFactory(),
+            $translator
+        );
+        $controller->setContainer($container);
+
+        $request = Request::create(
+            '/prices/graphics-cards?view=matrix&brand=&price=&ram=&chip=&model=&storage='
+        );
+        $request->setLocale('en');
+
+        $response = $controller->hub('graphics-cards', $request);
+        self::assertSame(301, $response->getStatusCode());
+        self::assertSame('/prices/graphics-cards?view=matrix', $response->headers->get('Location'));
     }
 
     public function testSitemapContainsAllCategoryHubs(): void

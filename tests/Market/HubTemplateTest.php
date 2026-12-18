@@ -146,6 +146,27 @@ final class HubTemplateTest extends TestCase
         self::assertGreaterThan(0, $this->countMatches($xpath, '//article[@class="market-product"]//select[@data-market-spec-select="storage"]'));
     }
 
+    public function testUnfilteredViewSwitcherOmitsEmptyFilterParamsAndNoindexesMatrixView(): void
+    {
+        $cardsHtml = $this->renderHub('graphics-cards', 'en', 'cards');
+        $cardsXpath = new \DOMXPath($this->document($cardsHtml));
+        self::assertSame(1, $this->countMatches($cardsXpath, '//meta[@name="robots" and @content="index,follow"]'));
+        $links = $cardsXpath->query('//nav[@class="market-view-switcher"]/a');
+        self::assertNotFalse($links);
+        self::assertSame(2, $links->length);
+        $cardsLink = $links->item(0);
+        $matrixLink = $links->item(1);
+        self::assertInstanceOf(\DOMElement::class, $cardsLink);
+        self::assertInstanceOf(\DOMElement::class, $matrixLink);
+        self::assertSame('/prices/graphics-cards', $cardsLink->getAttribute('href'));
+        self::assertSame('/prices/graphics-cards?view=matrix', $matrixLink->getAttribute('href'));
+        self::assertSame('nofollow', $matrixLink->getAttribute('rel'));
+
+        $matrixHtml = $this->renderHub('graphics-cards', 'en', 'matrix');
+        $matrixXpath = new \DOMXPath($this->document($matrixHtml));
+        self::assertSame(1, $this->countMatches($matrixXpath, '//meta[@name="robots" and @content="noindex,follow"]'));
+    }
+
     /** @param array<string, string> $query */
     private function renderHub(string $key, string $locale, string $view, array $query = []): string
     {
@@ -186,8 +207,9 @@ final class HubTemplateTest extends TestCase
             if ($name === 'market_hub') {
                 $path = ($locale === 'pl' ? '/ceny/' : '/prices/') . $parameters['category'];
                 unset($parameters['_locale'], $parameters['category']);
+                $queryString = http_build_query($parameters);
 
-                return $path . ($parameters === [] ? '' : '?' . http_build_query($parameters));
+                return $path . ($queryString === '' ? '' : '?' . $queryString);
             }
 
             return '/' . $name;

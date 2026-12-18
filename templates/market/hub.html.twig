@@ -22,7 +22,15 @@
 {% set hub_title = ('market.hubs.' ~ hub_key)|trans %}
 {% block tool_name %}{{ 'base.context.market'|trans }}{% endblock %}
 {% block title %}{{ ('market.hubs.meta.' ~ hub_key ~ '.title')|trans }}{% endblock %}
-{% block robots %}<meta name="robots" content="{{ browse.has_filters ? 'noindex,follow' : 'index,follow' }}">{% endblock %}
+{% set active_filter_params = {
+    brand: browse.filters.brand ?: null,
+    price: browse.filters.price ?: null,
+    ram: browse.filters.ram ?: null,
+    chip: browse.filters.chip ?: null,
+    model: browse.filters.model ?: null,
+    storage: browse.filters.storage ?: null,
+} %}
+{% block robots %}<meta name="robots" content="{{ browse.has_filters or view == 'matrix' ? 'noindex,follow' : 'index,follow' }}">{% endblock %}
 {% block description %}<meta name="description" content="{{ ('market.hubs.meta.' ~ hub_key ~ '.description')|trans({'%min%': stats.min_price_grosz ? _self.smart_money(stats.min_price_grosz, app.request.locale) : '', '%max%': stats.max_price_grosz ? _self.smart_money(stats.max_price_grosz, app.request.locale) : ''}) }}">{% endblock %}
 {% set canonical_url = 'https://ileza.pl' ~ (app.request.locale == 'pl' ? ('/ceny/' ~ hub.canonicalSlugPl) : ('/prices/' ~ hub.canonicalSlugEn)) ~ (not browse.has_filters and browse.page > 1 ? '?page=' ~ browse.page : '') %}
 {% block canonical %}
@@ -31,10 +39,10 @@
     <link rel="alternate" hreflang="pl" href="https://ileza.pl/ceny/{{ hub.canonicalSlugPl }}">
     <link rel="alternate" hreflang="x-default" href="https://ileza.pl/ceny/{{ hub.canonicalSlugPl }}">
     {% if browse.page > 1 %}
-        <link rel="prev" href="{{ absolute_url(path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, page: browse.page - 1, view: view == 'matrix' ? 'matrix' : null, brand: browse.filters.brand, price: browse.filters.price, ram: browse.filters.ram, chip: browse.filters.chip, model: browse.filters.model, storage: browse.filters.storage})) }}">
+        <link rel="prev" href="{{ absolute_url(path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, page: browse.page - 1 > 1 ? browse.page - 1 : null, view: view == 'matrix' ? 'matrix' : null}|merge(active_filter_params))) }}">
     {% endif %}
     {% if browse.page < browse.pages %}
-        <link rel="next" href="{{ absolute_url(path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, page: browse.page + 1, view: view == 'matrix' ? 'matrix' : null, brand: browse.filters.brand, price: browse.filters.price, ram: browse.filters.ram, chip: browse.filters.chip, model: browse.filters.model, storage: browse.filters.storage})) }}">
+        <link rel="next" href="{{ absolute_url(path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, page: browse.page + 1, view: view == 'matrix' ? 'matrix' : null}|merge(active_filter_params))) }}">
     {% endif %}
 {% endblock %}
 {% block stylesheets %}<link rel="stylesheet" href="/tools.css"><link rel="stylesheet" href="/market.css"><link rel="stylesheet" href="/market-extra.css">{% endblock %}
@@ -173,8 +181,8 @@
         </form>
 
         <nav class="market-view-switcher" aria-label="{{ 'market.hubs.view_label'|trans }}">
-            <a href="{{ path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, brand: browse.filters.brand, price: browse.filters.price, ram: browse.filters.ram, chip: browse.filters.chip, model: browse.filters.model, storage: browse.filters.storage}) }}" class="{{ view == 'cards' ? 'active' : '' }}">{{ 'market.hubs.cards_view'|trans }}</a>
-            <a href="{{ path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, view: 'matrix', brand: browse.filters.brand, price: browse.filters.price, ram: browse.filters.ram, chip: browse.filters.chip, model: browse.filters.model, storage: browse.filters.storage}) }}" class="{{ view == 'matrix' ? 'active' : '' }}">{{ 'market.hubs.matrix_view'|trans }}</a>
+            <a href="{{ path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn}|merge(active_filter_params)) }}" class="{{ view == 'cards' ? 'active' : '' }}">{{ 'market.hubs.cards_view'|trans }}</a>
+            <a href="{{ path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, view: 'matrix'}|merge(active_filter_params)) }}" class="{{ view == 'matrix' ? 'active' : '' }}" rel="nofollow">{{ 'market.hubs.matrix_view'|trans }}</a>
         </nav>
 
         {% if view == 'matrix' %}
@@ -252,7 +260,7 @@
         {% if browse.pages > 1 %}
             <nav class="market-pagination" aria-label="{{ 'market.facets.pagination'|trans }}">
                 {% for page in 1..browse.pages %}
-                    <a href="{{ path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, page: page, view: view == 'matrix' ? 'matrix' : null, brand: browse.filters.brand, price: browse.filters.price, ram: browse.filters.ram, chip: browse.filters.chip, model: browse.filters.model, storage: browse.filters.storage}) }}" class="{{ page == browse.page ? 'active' : '' }}" {{ page == browse.page ? 'aria-current="page"' : '' }}>{{ page }}</a>
+                    <a href="{{ path('market_hub', {_locale: app.request.locale, category: app.request.locale == 'pl' ? hub.canonicalSlugPl : hub.canonicalSlugEn, page: page > 1 ? page : null, view: view == 'matrix' ? 'matrix' : null}|merge(active_filter_params)) }}" class="{{ page == browse.page ? 'active' : '' }}" {{ page == browse.page ? 'aria-current="page"' : '' }}>{{ page }}</a>
                 {% endfor %}
             </nav>
         {% endif %}
