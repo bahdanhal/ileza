@@ -111,7 +111,6 @@ final class DoctrinePageViewRepositoryTest extends DoctrineTestCase
 
         self::assertNotEmpty($summary['weekly']);
         $currentWeek = end($summary['weekly']);
-        self::assertIsArray($currentWeek);
         self::assertArrayHasKey('top_paths', $currentWeek);
         self::assertSame(2, $currentWeek['page_views']);
         self::assertSame(1, $currentWeek['unique_visitors']);

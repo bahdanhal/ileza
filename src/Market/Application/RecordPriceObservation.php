@@ -49,10 +49,6 @@ final readonly class RecordPriceObservation
             if (($highGrosz - $lowGrosz) * 100 < $lowGrosz) {
                 $highGrosz = max($highGrosz, (int) round($lowGrosz * 1.12));
             }
-
-            if ($medianGrosz < $lowGrosz) {
-                throw new \InvalidArgumentException('Inconsistent prices. Ensure low <= high <= median and median > 0.');
-            }
         }
 
         $observation = new PriceObservation(

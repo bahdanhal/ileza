@@ -30,8 +30,10 @@ final class ProductCatalogTest extends TestCase
 
         $catalog = new ProductCatalog($repository);
 
-        self::assertSame([$product], $catalog->all());
-        self::assertSame([$product], $catalog->all());
+        $first = $catalog->all();
+        $second = $catalog->all();
+        self::assertSame([$product], $first);
+        self::assertSame($first, $second);
         self::assertSame($product, $catalog->get('test-product'));
         self::assertSame($catalog->families(), $catalog->families());
     }

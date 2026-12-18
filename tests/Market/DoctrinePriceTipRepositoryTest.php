@@ -13,7 +13,8 @@ final class DoctrinePriceTipRepositoryTest extends DoctrineTestCase
     {
         $repository = new DoctrinePriceTipRepository($this->entityManager, 'secret');
 
-        self::assertEmpty($repository->all());
+        $initial = $repository->all();
+        self::assertEmpty($initial);
 
         $tip = $repository->submit(
             'iphone-13-128gb',

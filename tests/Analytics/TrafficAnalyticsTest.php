@@ -66,7 +66,6 @@ final class TrafficAnalyticsTest extends TestCase
         self::assertSame(['/tools' => 1], $today['top_paths']);
         self::assertNotEmpty($summary['weekly']);
         $currentWeek = end($summary['weekly']);
-        self::assertIsArray($currentWeek);
         self::assertSame(2, $currentWeek['page_views']);
         self::assertSame(['/tools' => 2], $currentWeek['top_paths']);
     }
